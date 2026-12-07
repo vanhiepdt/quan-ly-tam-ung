@@ -13,6 +13,18 @@ const dong = (phan: Partial<GiaoDichTho>): GiaoDichTho => ({
 })
 
 describe('tinhToan', () => {
+  it('Nộp hoàn CQ giảm riêng bốn số dư tạm ứng và giữ nguyên tiền CQ trả thẳng', () => {
+    const rows = tinhToan([
+      dong({ id: 'advance', hinhThuc: HINH_THUC.TAM_UNG_THEM, tamUngTuCq: 1_000_000 }),
+      dong({ id: 'direct', soThuTu: 2, hinhThuc: HINH_THUC.CQ_TRA_THANG, tongTien: 500_000 }),
+      dong({ id: 'return', soThuTu: 3, hinhThuc: HINH_THUC.NOP_HOAN_CQ, hoanUngTienMat: 200_000 }),
+    ])
+    expect(rows[2].tongTien).toBe(200_000)
+    for (const cot of ['duLyThuyet', 'duThucTe', 'duDangCam', 'duHiepDangCam'] as const) {
+      expect(rows[2][cot]).toBe(rows[1][cot] - 200_000)
+    }
+    expect(rows[2].duTienCqTraThang).toBe(rows[1].duTienCqTraThang)
+  })
   it('tính hoàn ứng và phí với ưu tiên phí ghi đè', () => {
     const [row] = tinhToan([dong({ tongTien: 5_647_000, phiLayHdGhiDe: 700_000 })])
     expect(row.hoanTamUng).toBe(5_647_000)

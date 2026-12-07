@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { schemaChiTietHoaDon } from '@/lib/kiem-tra/phan-bo-phu-luc'
 import { canDonVi, HINH_THUC_THANH_TOAN, hopLeHinhThucThanhToan, noiDungTheoHinhThuc } from '@/lib/tai-chinh/hinh-thuc'
 import { CO_SO_TINH_PHI, DS_CO_SO_TINH_PHI, DS_NGUON_BU, HINH_THUC, NGUON_BU } from '@/lib/tai-chinh/kieu'
+import { nguonTongTienDb } from '@/lib/tai-chinh/tong-tien'
 
 const tien = z.coerce.number({ invalid_type_error: 'Số tiền không hợp lệ.' })
   .finite('Số tiền không hợp lệ.')
@@ -133,10 +134,18 @@ export const schemaGiaoDich = z.object({
 }).refine((d) => d.hinh_thuc === HINH_THUC.DUA_TIEN_CQ_TRA_THANG_CHO_CHI_THUY || d.dua_tien_cq_tra_thang_cho_chi_thuy === 0, {
   message: 'Khoản đưa tiền CQ trả thẳng chỉ dùng cho đúng hình thức giao dịch.',
   path: ['dua_tien_cq_tra_thang_cho_chi_thuy'],
-}).refine((d) => d.hinh_thuc !== HINH_THUC.DUA_TIEN_CQ_TRA_THANG_CHO_CHI_THUY
-  || (d.tam_ung_tu_cq === 0 && d.giao_tien_chi_thuy === 0 && d.hoan_ung_tien_mat === 0), {
-  message: 'Đưa tiền CQ trả thẳng cho Chị Thúy không dùng các khoản tiền tạm ứng.',
-  path: ['dua_tien_cq_tra_thang_cho_chi_thuy'],
+}).refine((d) => {
+  const source = nguonTongTienDb(d.hinh_thuc)
+  const sources = {
+    tam_ung_tu_cq: d.tam_ung_tu_cq,
+    giao_tien_chi_thuy: d.giao_tien_chi_thuy,
+    dua_tien_cq_tra_thang_cho_chi_thuy: d.dua_tien_cq_tra_thang_cho_chi_thuy,
+    hoan_ung_tien_mat: d.hoan_ung_tien_mat,
+  }
+  return !source || Object.entries(sources).every(([key, amount]) => key === source || amount === 0)
+}, {
+  message: 'Giao dịch nội bộ chỉ được dùng nguồn tiền tương ứng với hình thức đã chọn.',
+  path: ['tong_tien'],
 })
 
 export type DauVaoGiaoDich = z.infer<typeof schemaGiaoDich>

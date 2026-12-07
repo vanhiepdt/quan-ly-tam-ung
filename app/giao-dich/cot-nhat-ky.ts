@@ -11,7 +11,6 @@ export const cotNhatKy = [
   { id: 'nguoiDeNghi', ten: 'Người đề nghị', rong: 200, kieu: 'chuoi', congDon: false },
   { id: 'nguoiLayHd', ten: 'Người lấy hóa đơn', rong: 200, kieu: 'chuoi', congDon: false },
   { id: 'chungTu', ten: 'Chứng từ', rong: 150, kieu: 'chuoi', congDon: false },
-  { id: 'trangThaiHd', ten: 'Trạng thái hóa đơn', rong: 170, kieu: 'chuoi', congDon: false },
   { id: 'trangThaiTtPhi', ten: 'Thanh toán phí', rong: 170, kieu: 'chuoi', congDon: false },
   { id: 'hinhThuc', ten: 'Hình thức', rong: 170, kieu: 'chuoi', congDon: false },
   { id: 'tongTien', ten: 'Tổng tiền', rong: 170, kieu: 'so', congDon: true },
@@ -56,11 +55,8 @@ export function chuyenTuyChonCu(value: unknown): unknown {
   const thayCotCu = (ids: unknown[]): unknown[] => {
     const moi: unknown[] = []
     for (const id of ids) {
-      if (id === 'trangThai') {
-        moi.push('trangThaiHd', 'trangThaiTtPhi')
-      } else {
-        moi.push(id)
-      }
+      if (id === 'trangThai') moi.push('trangThaiTtPhi')
+      else if (id !== 'trangThaiHd') moi.push(id)
     }
     return [...new Set(moi)]
   }
@@ -71,10 +67,10 @@ export function chuyenTuyChonCu(value: unknown): unknown {
   if (typeof cu.rong === 'object' && cu.rong !== null && !Array.isArray(cu.rong)) {
     const rong = { ...(cu.rong as Record<string, unknown>) }
     if ('trangThai' in rong) {
-      if (!('trangThaiHd' in rong)) rong.trangThaiHd = rong.trangThai
       if (!('trangThaiTtPhi' in rong)) rong.trangThaiTtPhi = rong.trangThai
       delete rong.trangThai
     }
+    delete rong.trangThaiHd
     moi.rong = rong
   }
   return moi
@@ -90,6 +86,13 @@ export const tuyChonSchema = z.object({
   soDongTrang: soDongTrangSchema.optional(),
 }).strict().refine(value => cotNhatKy.some(c => c.id !== 'thaoTac' && !value.an.includes(c.id)), 'Phải hiển thị ít nhất một cột dữ liệu.')
 export type TuyChonCot = z.infer<typeof tuyChonSchema>
+export type NhatKyGiaoDien = { id: string; ten: string; tuyChon: TuyChonCot; laMacDinh: boolean }
+export type CotNhatKyResolve = { all: readonly Cot[]; visible: readonly Cot[]; hidden: readonly Cot[]; ordered: readonly Cot[] }
+export function resolveCotNhatKy(tuyChon: TuyChonCot): CotNhatKyResolve {
+  const ordered = thuTuCot(tuyChon).map(id => cotNhatKy.find(c => c.id === id)!).filter(Boolean)
+  const visible = ordered.filter(c => !tuyChon.an.includes(c.id))
+  return { all: cotNhatKy, visible, hidden: ordered.filter(c => tuyChon.an.includes(c.id)), ordered }
+}
 export const cotMacDinh = (): TuyChonCot => ({ an: [], rong: {}, thuTu: [...thuTuMacDinh] })
 
 export function soDongTrangHopLe(value?: number): SoDongTrang {

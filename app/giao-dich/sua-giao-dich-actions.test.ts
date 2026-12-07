@@ -123,8 +123,18 @@ describe('suaGiaoDich', () => {
     })
     expect((await suaGiaoDich({}, gui('dua_tien_cq_tra_thang_cho_chi_thuy', '2500000'))).thanhCong).toContain('đưa tiền cq trả thẳng')
     const [sql, params] = capNhat()[0]
-    expect(sql).toBe('update giao_dich set dua_tien_cq_tra_thang_cho_chi_thuy=$1, sua_luc=now(), nguoi_sua=$2 where id=$3')
+    expect(sql).toContain('dua_tien_cq_tra_thang_cho_chi_thuy=$1, tong_tien=$1')
     expect(params).toEqual([2_500_000, actor, id])
+  })
+
+  it.each([
+    ['Tạm ứng thêm', 'tam_ung_tu_cq'], ['Giao tiền chị Thúy', 'giao_tien_chi_thuy'],
+    ['Đưa tiền CQ trả thẳng cho Chị Thúy', 'dua_tien_cq_tra_thang_cho_chi_thuy'], ['Nộp hoàn CQ', 'hoan_ung_tien_mat'],
+  ])('sửa nguồn %s đồng bộ Tổng tiền trong cùng UPDATE', async (hinhThuc, source) => {
+    mocks.query.mockImplementation(async (sql: string) => ({ rows: sql.includes('from giao_dich') ? [{ hinh_thuc: hinhThuc }] : [] }))
+    expect((await suaGiaoDich({}, gui(source, '123456'))).thanhCong).toContain('đồng bộ Tổng tiền')
+    expect(capNhat()).toHaveLength(1)
+    expect(capNhat()[0]).toEqual([`update giao_dich set ${source}=$1, tong_tien=$1, sua_luc=now(), nguoi_sua=$2 where id=$3`, [123456, actor, id]])
   })
 
   it('đổi hình thức sang khoản CQ trả thẳng thì xóa toàn bộ tiền nguồn cũ và dùng tiền mặt mặc định', async () => {

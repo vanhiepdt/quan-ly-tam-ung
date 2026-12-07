@@ -17,6 +17,7 @@ import { taiKhoanTuNhap } from './tai-khoan'
 import { soTienThanhToan, tienTheoHoaDon } from './tien-thanh-toan'
 import { CO_SO_TINH_PHI, HINH_THUC, NGUON_BU } from './kieu'
 import { kiemTraChiTietHoaDon } from './kiem-tra-chi-tiet-hoa-don'
+import { nguonTongTienDb } from './tong-tien'
 
 export type KetQuaTaoGiaoDich = {
   loi?: string
@@ -103,6 +104,9 @@ export async function taoGiaoDichDaParse(
     d = { ...d, tien_ruou_bia: ketQuaChiTiet.tienKhongThanhToan }
   }
   const dongTien = dongTienTheoHinhThuc(d)
+  // Tổng tiền nội bộ là cùng khoản nguồn, không phải tổng của nhiều nguồn.
+  const nguon = nguonTongTienDb(d.hinh_thuc)
+  if (nguon) d = { ...d, tong_tien: dongTien[nguon] }
   const trangThaiHd = d.trang_thai_hd || 'Không có'
   const chiThucTe = canDonVi(d.hinh_thuc) && d.chi_thuc_te === true
   const nguonBuChiThucTe = chiThucTe ? d.nguon_bu_chi_thuc_te : NGUON_BU.SO_DU

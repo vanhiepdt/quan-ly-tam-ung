@@ -1,3 +1,4 @@
+import type { TacDongNhatKy } from './tac-dong-nhat-ky'
 import type { ChiTietHoaDon } from '@/lib/kiem-tra/giao-dien'
 
 export const HINH_THUC = {
@@ -83,6 +84,7 @@ export type GiaoDichTinh = GiaoDichTho & {
   duThucTe: number
   duDangCam: number
   duHiepDangCam: number
+  tacDong?: TacDongNhatKy
 }
 // Dòng gộp của Hội nghị trong nhật ký: tổng hợp nhiều giao dịch con thành một
 // dòng. Đây không phải bản ghi trong bảng giao_dich nên không sửa, xóa hay in giấy

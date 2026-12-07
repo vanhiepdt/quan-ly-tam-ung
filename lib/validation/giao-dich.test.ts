@@ -5,6 +5,23 @@ import { schemaGiaoDich } from './giao-dich'
 const DON_VI = '22222222-2222-4222-8222-222222222222'
 
 describe('schemaGiaoDich validation', () => {
+  const internalSources = [
+    ['Tạm ứng thêm', 'tam_ung_tu_cq'],
+    ['Giao tiền chị Thúy', 'giao_tien_chi_thuy'],
+    ['Đưa tiền CQ trả thẳng cho Chị Thúy', 'dua_tien_cq_tra_thang_cho_chi_thuy'],
+    ['Nộp hoàn CQ', 'hoan_ung_tien_mat'],
+  ] as const
+  it.each(internalSources.flatMap(([hinhThuc, expectedSource]) => internalSources.map(([, source]) => ({ hinhThuc, expectedSource, source }))))(
+    'chỉ nhận đúng nguồn $source cho $hinhThuc', ({ hinhThuc, expectedSource, source }) => {
+      const result = schemaGiaoDich.safeParse({ ngay: '2026-01-15', hinh_thuc: hinhThuc, [source]: 100000 })
+      expect(result.success).toBe(source === expectedSource)
+      if (!result.success) expect(result.error.issues.some(issue => issue.path[0] === 'tong_tien' || issue.path[0] === 'dua_tien_cq_tra_thang_cho_chi_thuy')).toBe(true)
+    },
+  )
+  it.each(['Tạm ứng thêm', 'Giao tiền chị Thúy', 'Đưa tiền CQ trả thẳng cho Chị Thúy', 'Nộp hoàn CQ'])('từ chối nhiều nguồn nội bộ: %s', hinh_thuc => {
+    const result = schemaGiaoDich.safeParse({ ngay: '2026-01-15', hinh_thuc, tam_ung_tu_cq: 100, giao_tien_chi_thuy: 200 })
+    expect(result.success).toBe(false)
+  })
   describe('Tạm ứng thêm transactions', () => {
     it('accepts valid advance transaction', () => {
       const result = schemaGiaoDich.safeParse({

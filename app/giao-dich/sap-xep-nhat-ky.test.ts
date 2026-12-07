@@ -60,7 +60,6 @@ describe('sắp xếp nhật ký', () => {
     expect(giaTriSoSanh(row, 'donVi')).toBe('Phòng A')
     expect(giaTriSoSanh({ ...row, nguoiDeNghiTen: 'Nguyễn Văn A' }, 'nguoiDeNghi')).toBe('Nguyễn Văn A')
     expect(giaTriSoSanh({ ...row, nguoiLayHdTen: 'Trần Thị T' }, 'nguoiLayHd')).toBe('Trần Thị T')
-    expect(giaTriSoSanh(row, 'trangThaiHd')).toBe(TRANG_THAI.HOP_LE)
     expect(giaTriSoSanh(row, 'trangThaiTtPhi')).toBe('Không phát sinh')
     expect(giaTriSoSanh(row, 'tep')).toBe('10')
     // Đơn vị trống xếp trước đơn vị có tên khi sắp xếp tăng dần.
@@ -116,7 +115,7 @@ describe('hàng tổng', () => {
   })
 
   it('không cộng cột chữ, cột số dư luỹ kế hay cột thao tác', () => {
-    for (const id of ['ngay', 'noiDung', 'donVi', 'nguoiDeNghi', 'nguoiLayHd', 'trangThaiHd', 'trangThaiTtPhi', 'tep', 'thaoTac', 'duTienCqTraThang', 'duLyThuyet', 'duThucTe', 'duDangCam', 'duHiepDangCam', 'duChiTiepKhachThucTe', 'tongLayQuyChiThuy'] as const) {
+    for (const id of ['ngay', 'noiDung', 'donVi', 'nguoiDeNghi', 'nguoiLayHd', 'trangThaiTtPhi', 'tep', 'thaoTac', 'duTienCqTraThang', 'duLyThuyet', 'duThucTe', 'duDangCam', 'duHiepDangCam', 'duChiTiepKhachThucTe', 'tongLayQuyChiThuy'] as const) {
       expect(tongCot(rows, id)).toBeNull()
     }
   })

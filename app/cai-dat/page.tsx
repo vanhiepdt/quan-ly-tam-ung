@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { layPhien } from '@/lib/xac-thuc/phien'
 import { docTuyChonCot } from '../giao-dich/tuy-chon-actions'
-import { TuyChonCot } from './tuy-chon-cot'
+import { GiaoDienNhatKy } from '../giao-dich/giao-dien-nhat-ky'
 import { ThongTinGiay } from './thong-tin-giay'
 import { CaiDatAi } from './cai-dat-ai'
 import { docDuLieuCauHinhGiay } from './giay-actions'
@@ -112,7 +112,7 @@ export default async function CaiDatPage({ searchParams }: { searchParams: Promi
         <div className="card mb-6 p-5 sm:p-6" data-panel="settings">
           <h2 className="mb-4 text-lg font-semibold">Tùy chỉnh cột nhật ký</h2>
           <p className="mb-5 text-slate-500">Chọn cột hiển thị và điều chỉnh độ rộng cho phù hợp với nhu cầu của bạn.</p>
-          <TuyChonCot banDau={tuyChon.tuyChon} loiBanDau={loiBanDau} />
+          <GiaoDienNhatKy banDau={tuyChon.tuyChon} giaoDien={tuyChon.giaoDien ?? []} dangChonId={tuyChon.dangChonId} loiBanDau={loiBanDau ?? undefined} />
         </div>
       </main>
     </div>

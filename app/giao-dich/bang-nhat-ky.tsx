@@ -16,6 +16,8 @@ import { doiKhoaSapXep, huongSapXep, sapXepDong, tongCot, type KhoaSapXep } from
 import { batTatGiaTri, boLocCot, dangLocFacet, demDangLoc, facetCuaCot, locDong, nhanFacet, TRONG, tuyChonFacet, type BoLoc } from './loc-nhat-ky'
 import { luuTuyChonCot } from './tuy-chon-actions'
 import { xuatNhatKyExcel } from './xuat-nhat-ky-excel'
+import { TooltipTacDong } from './tooltip-tac-dong'
+import { coSoDuTruoc, nenNhieuMau, type CotTien } from '@/lib/tai-chinh/tac-dong-nhat-ky'
 
 const vnd = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 })
 const LEDGER_STICKY_TOP = 64
@@ -27,6 +29,12 @@ type StickyHeader = { left: number; width: number; scrollLeft: number } | null
 // chỉ vùng dữ liệu của hàng mới đổi trạng thái chọn.
 function clickTuongTac(event: MouseEvent<HTMLTableRowElement>): boolean {
   return event.target instanceof Element && Boolean(event.target.closest('a, button, input, select, textarea, label, [role="button"], [role="slider"]'))
+}
+
+function oTien(r: Dong, id: CotId, noiDung: ReactNode): ReactNode {
+  const impact = r.tacDong?.[id as keyof NonNullable<Dong['tacDong']>]
+  if (!coSoDuTruoc(impact)) return noiDung
+  return <TooltipTacDong impact={impact}>{noiDung}</TooltipTacDong>
 }
 
 function giaTri(r: Dong, id: CotId, coTheSua: boolean, phuTro: PhuTro): ReactNode {
@@ -42,12 +50,8 @@ function giaTri(r: Dong, id: CotId, coTheSua: boolean, phuTro: PhuTro): ReactNod
     case 'chungTu': return r.gopHoiNghi
       ? (r.gopHoiNghi.soHoaDon ? `${r.gopHoiNghi.soHoaDon} hóa đơn` : TRONG)
       : r.kyHieuHd || r.soHd ? <>{r.kyHieuHd ?? TRONG}<br />{r.soHd ?? TRONG}</> : TRONG
-    case 'trangThaiHd': return <div className="flex flex-col items-start gap-2">
-      <span className={`badge ${badge(r.trangThaiHd)}`}>{r.trangThaiHd}</span>
-      {(r.gopHoiNghi || canDonVi(r.hinhThuc)) && <span className={`badge ${r.chiThucTe ? 'good' : 'neutral'}`}>{r.chiThucTe ? 'Chi thực tế' : 'Không chi thực tế'}</span>}
-    </div>
     case 'trangThaiTtPhi': return <div className="flex flex-col items-start gap-2"><span className={`badge ${badge(r.trangThaiTtPhi)}`}>{r.trangThaiTtPhi}</span>{coTheSua && !r.gopHoiNghi && r.trangThaiTtPhi === 'Chưa thanh toán' && <ThanhToan id={r.id} coTheXacNhan={phuTro.vaiTro === 'admin'} />}</div>
-    case 'hinhThuc': return r.hinhThuc
+    case 'hinhThuc': return <div className="flex flex-col items-start gap-2"><span>{r.hinhThuc}</span>{(r.gopHoiNghi || canDonVi(r.hinhThuc)) && <span className={`badge ${r.chiThucTe ? 'good' : 'neutral'}`}>{r.chiThucTe ? 'Chi thực tế' : 'Không chi thực tế'}</span>}</div>
     case 'tep': return r.gopHoiNghi
       ? <span className="text-slate-500">{r.coHoaDon ? '✓ HĐ' : TRONG}<br />{r.coChuyenKhoan ? '✓ CK' : TRONG}</span>
       : <Link href={`/tep/${r.id}`} prefetch={false} className="text-indigo-700 hover:underline">
@@ -158,8 +162,8 @@ function HopLoc({ neo, cotTen, cotId, rows, boLoc, onBatTat, onXoaCot, onDong }:
     </div>, document.body)
 }
 
-export function BangNhatKy({ rows, coTheSua, banDau, loiBanDau, phuTro }: {
-  rows: DongNhatKy[]; coTheSua: boolean; banDau: TuyChonCot; loiBanDau?: string; phuTro: PhuTro
+export function BangNhatKy({ rows, coTheSua, banDau, giaoDienId, onTuyChon, onDangLuu, loiBanDau, phuTro }: {
+  rows: DongNhatKy[]; coTheSua: boolean; banDau: TuyChonCot; giaoDienId?: string; onTuyChon?: (value: TuyChonCot) => void; onDangLuu?: (busy: boolean) => void; loiBanDau?: string; phuTro: PhuTro
 }) {
   const [tuyChon, setTuyChon] = useState(banDau)
   const [daLuu, setDaLuu] = useState(banDau)
@@ -249,6 +253,8 @@ export function BangNhatKy({ rows, coTheSua, banDau, loiBanDau, phuTro }: {
     }
   }, [tuyChon, dongTrang.length])
 
+  useEffect(() => { onTuyChon?.(tuyChon) }, [tuyChon, onTuyChon])
+  useEffect(() => { onDangLuu?.(dangLuu || daDoi) }, [dangLuu, daDoi, onDangLuu])
   function doiSapXep(id: CotId, giuNhieu: boolean) {
     setKhoaSapXep(khoa => doiKhoaSapXep(khoa, id, giuNhieu))
     setTrang(1)
@@ -276,7 +282,7 @@ export function BangNhatKy({ rows, coTheSua, banDau, loiBanDau, phuTro }: {
       while (tiep) {
         choLuuRef.current = null
         try {
-          const result = await luuTuyChonCot(tiep)
+          const result = await luuTuyChonCot(tiep, giaoDienId)
           setThongBao(result.thongBao)
           // Chỉ ghi nhận giá trị đã lưu, không gán ngược vào bố cục đang hiển thị:
           // người dùng có thể đã đổi cột trong lúc chờ, gán ngược sẽ nuốt mất thay đổi đó.
@@ -319,7 +325,7 @@ export function BangNhatKy({ rows, coTheSua, banDau, loiBanDau, phuTro }: {
     setThongBaoXuatExcel(null)
     try {
       // dongHienThi đã áp dụng mọi bộ lọc và khóa sắp xếp, nhưng chưa phân trang.
-      await xuatNhatKyExcel(dongHienThi)
+      await xuatNhatKyExcel(dongHienThi, giaoDienId, tuyChon)
       setThongBaoXuatExcel({ loi: false, noiDung: `Đã xuất ${dongHienThi.length} dòng Excel.` })
     } catch {
       setThongBaoXuatExcel({ loi: true, noiDung: 'Không thể xuất Excel. Vui lòng thử lại.' })
@@ -389,8 +395,7 @@ export function BangNhatKy({ rows, coTheSua, banDau, loiBanDau, phuTro }: {
 
   return <>
     <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
-      <label className="flex items-center gap-2 text-sm text-slate-600">
-        Số dòng mỗi trang
+      <label className="flex items-center gap-2 text-sm text-slate-600">Số dòng mỗi trang
         <select aria-label="Số dòng mỗi trang" className="min-h-8 rounded-lg border border-slate-300 bg-white px-2 py-1 text-sm"
           value={soDongTrang} onChange={event => doiSoDongTrang(Number(event.target.value))}>
           {SO_DONG_TRANG.map(n => <option key={n} value={n}>{n}</option>)}
@@ -413,7 +418,10 @@ export function BangNhatKy({ rows, coTheSua, banDau, loiBanDau, phuTro }: {
       </button>)}
       {soDangLoc > 0 && <button type="button" className="btn btn-secondary min-h-8 px-3 py-1" onClick={() => { setBoLoc({}); setTrang(1) }}>Bỏ tất cả lọc</button>}
       <p role="status" aria-live="polite" className={`ml-auto text-xs ${thongBao ? 'text-amber-700' : 'text-slate-500'}`}>{trangThaiLuu}</p>
-      {thongBao && daDoi && <button type="button" className="btn btn-secondary min-h-8 px-3 py-1" onClick={() => void luu(tuyChon)}>Thử lại lưu bố cục</button>}
+      {thongBao && daDoi && !dangLuu && <>
+        <button type="button" className="btn btn-secondary min-h-8 px-3 py-1" onClick={() => void luu(tuyChon)}>Thử lại lưu bố cục</button>
+        <button type="button" className="btn btn-secondary min-h-8 px-3 py-1" onClick={() => { setTuyChon(daLuu); setThongBao('') }}>Bỏ thay đổi bố cục chưa lưu</button>
+      </>}
     </div>
 
     <section className="card ledger-wrap max-w-full" tabIndex={0} role="region" aria-label="Nhật ký giao dịch, cuộn ngang để xem các cột">
@@ -429,7 +437,7 @@ export function BangNhatKy({ rows, coTheSua, banDau, loiBanDau, phuTro }: {
               if (clickTuongTac(event)) return
               setDongDangChon(dong => dong === r.id ? null : r.id)
             }}>
-            {hienThi.map(c => <td key={c.id} className={typeof r[c.id as keyof Dong] === 'number' ? 'money' : undefined} style={{ whiteSpace: 'normal', overflowWrap: 'anywhere' }}>{giaTri(r, c.id, coTheSua, phuTro)}</td>)}
+            {hienThi.map(c => <td key={c.id} className={typeof r[c.id as keyof Dong] === 'number' ? 'money' : undefined} style={{ whiteSpace: 'normal', overflowWrap: 'anywhere', background: nenNhieuMau(r.tacDong?.[c.id as CotTien]) }}>{oTien(r, c.id, giaTri(r, c.id, coTheSua, phuTro))}</td>)}
           </tr>
         })}
           {!dongHienThi.length && <tr><td colSpan={hienThi.length} className="px-6 py-14 text-center text-slate-500">

@@ -30,11 +30,10 @@ export const FACET_COT: Partial<Record<CotId, readonly Facet[]>> = {
     { id: 'soHd', ten: 'Số HĐ', giaTri: r => r.soHd ?? '' },
     { id: 'loaiHd', ten: 'Loại chứng từ', giaTri: r => r.loaiHd ?? '' },
   ],
-  trangThaiHd: [
-    { id: 'trangThaiHd', ten: 'Trạng thái hóa đơn', giaTri: r => r.trangThaiHd },
+  trangThaiTtPhi: [
+    { id: 'trangThaiTtPhi', ten: 'Thanh toán phí', giaTri: r => r.trangThaiTtPhi },
     { id: 'chiThucTe', ten: 'Chi thực tế', giaTri: r => (('gopHoiNghi' in r && r.gopHoiNghi) || canDonVi(r.hinhThuc)) && r.chiThucTe ? 'Chi thực tế' : 'Không chi thực tế' },
   ],
-  trangThaiTtPhi: [{ id: 'trangThaiTtPhi', ten: 'Thanh toán phí', giaTri: r => r.trangThaiTtPhi }],
   hinhThuc: [{ id: 'hinhThuc', ten: 'Hình thức', giaTri: r => r.hinhThuc }],
   tep: [
     { id: 'coHoaDon', ten: 'Hóa đơn', giaTri: r => (r.coHoaDon ? 'Có hóa đơn' : 'Chưa có hóa đơn') },

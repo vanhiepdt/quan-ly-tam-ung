@@ -1,6 +1,8 @@
-import { readFile } from 'node:fs/promises'
+﻿import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { z } from 'zod'
+import { docTuyChonCot } from '@/app/giao-dich/tuy-chon-actions'
+import { tuyChonSchema } from '@/app/giao-dich/cot-nhat-ky'
 import { db } from '@/lib/db/pool'
 import { layPhien } from '@/lib/xac-thuc/phien'
 import { layDuLieuTaiChinh } from '@/lib/tai-chinh/du-lieu'
@@ -17,6 +19,8 @@ export const dynamic = 'force-dynamic'
 const MA_DONG = /^(hoi-nghi:)?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const inputSchema = z.object({
   ids: z.array(z.string().regex(MA_DONG)).max(20_000).refine(ids => new Set(ids).size === ids.length, 'Danh sách giao dịch bị trùng.'),
+  giaoDienId: z.string().uuid().optional(),
+  tuyChon: tuyChonSchema.optional(),
 })
 
 const TEN_LOAI_TEP_HOI_NGHI: Record<string, string> = {
@@ -51,6 +55,13 @@ export async function POST(request: Request) {
   try {
     const { giaoDich, thamSo } = await layDuLieuTaiChinh()
     const calculated = tinhToan(giaoDich, thamSo)
+    const giaoDien = await docTuyChonCot()
+    if (giaoDien.loi) return Response.json({ loi: 'Không tải được giao diện xuất Excel. Vui lòng thử lại.' }, { status: 503 })
+    const selected = parsed.giaoDienId ? giaoDien.giaoDien?.find(view => view.id === parsed.giaoDienId) : undefined
+    if (parsed.giaoDienId && !selected) return Response.json({ loi: 'Không tìm thấy giao diện nhật ký của tài khoản này.' }, { status: 404 })
+    // A validated snapshot preserves the exact visible columns even if an autosave
+    // is still pending. It contains presentation only, never financial formulas.
+    const tuyChon = parsed.tuyChon ?? selected?.tuyChon ?? giaoDien.tuyChon
     // Gộp đúng như trang nhật ký để mã "hoi-nghi:..." gửi lên khớp với dòng người dùng thấy.
     const byId = new Map(gomHoiNghi(calculated).map(row => [row.id, row]))
     const rows = parsed.ids.map(id => byId.get(id)).filter((row): row is DongNhatKy => Boolean(row))
@@ -105,7 +116,7 @@ export async function POST(request: Request) {
       const loai = row.loai === 'khac' && row.ten_loai ? row.ten_loai : TEN_LOAI_TEP_HOI_NGHI[row.loai] ?? row.loai
       await themTep(key, 'hoi-nghi-' + row.hoi_nghi_id, { ...row, loai })
     }
-    const workbook = await taoWorkbookNhatKyServer(rows, attachments, conHoiNghi)
+    const workbook = await taoWorkbookNhatKyServer(rows, attachments, conHoiNghi, calculated, thamSo, tuyChon)
     const zip = await taoZipNhatKy(workbook, files)
     const filename = tenTepNhatKy()
     return new Response(new Uint8Array(zip), {

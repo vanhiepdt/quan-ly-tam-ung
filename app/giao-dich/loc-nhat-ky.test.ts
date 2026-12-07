@@ -25,8 +25,7 @@ describe('nhóm lọc của cột', () => {
     expect(facetCuaCot('chungTu').map(f => f.id)).toEqual(['kyHieuHd', 'soHd', 'loaiHd'])
     expect(facetCuaCot('nguoiDeNghi').map(f => f.id)).toEqual(['nguoiDeNghi'])
     expect(facetCuaCot('nguoiLayHd').map(f => f.id)).toEqual(['nguoiLayHd'])
-    expect(facetCuaCot('trangThaiHd').map(f => f.id)).toEqual(['trangThaiHd', 'chiThucTe'])
-    expect(facetCuaCot('trangThaiTtPhi').map(f => f.id)).toEqual(['trangThaiTtPhi'])
+    expect(facetCuaCot('trangThaiTtPhi').map(f => f.id)).toEqual(['trangThaiTtPhi', 'chiThucTe'])
     expect(facetCuaCot('tep').map(f => f.id)).toEqual(['coHoaDon', 'coChuyenKhoan'])
     expect(facetCuaCot('donVi').map(f => f.id)).toEqual(['donVi'])
   })
@@ -59,8 +58,8 @@ describe('lọc dòng', () => {
   })
 
   it('khác nhóm thì lấy giao, kể cả trong cùng một cột', () => {
-    expect(locDong(rows, { trangThaiHd: ['Hợp lệ'], trangThaiTtPhi: ['Đã thanh toán'] }).map(r => r.id)).toEqual(['a'])
-    expect(locDong(rows, { trangThaiHd: ['Hợp lệ'], trangThaiTtPhi: ['Chưa thanh toán'] }).map(r => r.id)).toEqual(['c'])
+    expect(locDong(rows, { trangThaiTtPhi: ['Đã thanh toán'] }).map(r => r.id)).toEqual(['a', 'b'])
+    expect(locDong(rows, { trangThaiTtPhi: ['Chưa thanh toán'] }).map(r => r.id)).toEqual(['c'])
   })
 
   it('lọc được theo trạng thái chi thực tế', () => {
@@ -86,7 +85,7 @@ describe('lọc dòng', () => {
 
 describe('danh sách giá trị để tick', () => {
   it('đếm số dòng và xếp giá trị rỗng xuống cuối', () => {
-    const facetChiThucTe = facetCuaCot('trangThaiHd').find(f => f.id === 'chiThucTe')!
+    const facetChiThucTe = facetCuaCot('trangThaiTtPhi').find(f => f.id === 'chiThucTe')!
     expect(tuyChonFacet(rows, facetChiThucTe)).toEqual([
       { giaTri: 'Chi thực tế', soLuong: 1 },
       { giaTri: 'Không chi thực tế', soLuong: 2 },
@@ -139,7 +138,7 @@ describe('bật tắt giá trị lọc', () => {
 
 describe('lọc kết hợp với cột đang hiển thị', () => {
   it('mọi mã cột trong bảng đều được khai báo tường minh', () => {
-    const coFacet = (Object.keys({ ngay: 1, noiDung: 1, donVi: 1, nguoiDeNghi: 1, nguoiLayHd: 1, chungTu: 1, trangThaiHd: 1, trangThaiTtPhi: 1, hinhThuc: 1, tep: 1 }) as CotId[])
+    const coFacet = (Object.keys({ ngay: 1, noiDung: 1, donVi: 1, nguoiDeNghi: 1, nguoiLayHd: 1, chungTu: 1, trangThaiTtPhi: 1, hinhThuc: 1, tep: 1 }) as CotId[])
     for (const id of coFacet) expect(facetCuaCot(id).length).toBeGreaterThan(0)
   })
 })

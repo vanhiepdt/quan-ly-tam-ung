@@ -72,9 +72,16 @@ export async function lapGiayE2E({ page, pool, origin, folder, openForm, docZip,
     await dialog.locator('[name="so_hd"]').fill('E2E-SAVEPOINT')
     await dialog.getByRole('button', { name: 'Lập giấy đề nghị', exact: true }).click()
     await expect(dialog.getByRole('heading', { name: 'Thông tin giấy đề nghị', exact: true })).toBeVisible()
+    await expect(dialog.locator('[name="lap_giay"]')).toHaveValue('1')
+    await expect(dialog.locator('[name="loai_giay"]')).toHaveValue('thanh_toan')
     await dialog.getByRole('button', { name: 'Lưu giao dịch', exact: true }).click()
     await expect(dialog).toHaveCount(0)
-    await expect(page.locator('p[role="alert"]')).toContainText('Không thêm lại giao dịch')
+    try {
+      await expect(page.locator('p[role="alert"]').filter({ hasText: 'Không thêm lại giao dịch' })).toBeVisible({ timeout: 15000 })
+    } catch (error) {
+      console.error('SAVEPOINT diagnostic', JSON.stringify({ notices: await page.locator('.notice').allTextContents(), rows: (await pool.query("select g.hinh_thuc, g.so_hd, (select count(*)::int from tai_lieu t where t.giao_dich_id=g.id) documents from giao_dich g where g.so_hd=$1", ['E2E-SAVEPOINT'])).rows }))
+      throw error
+    }
     const rows = (await pool.query('select id from giao_dich where so_hd=$1', ['E2E-SAVEPOINT'])).rows
     assert.equal(rows.length, 1)
     assert.equal((await pool.query('select count(*)::int n from tai_lieu where giao_dich_id=$1', [rows[0].id])).rows[0].n, 0)

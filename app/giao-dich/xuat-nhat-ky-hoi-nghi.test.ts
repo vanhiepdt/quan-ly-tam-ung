@@ -31,14 +31,15 @@ describe('Hội nghị trong workbook xuất nhật ký', () => {
     const buffer = await taoWorkbookNhatKyServer([dong(), gop], tepHn, new Map([['h-1', con]]))
     const workbook = new ExcelJS.Workbook()
     await workbook.xlsx.load(buffer as any)
-    expect(workbook.worksheets.map(s => s.name)).toEqual(['Nhật ký giao dịch', 'HN1 Hội nghị tổng kết', 'Tệp đính kèm'])
+    expect(workbook.worksheets.filter(s => s.state !== 'hidden').map(s => s.name)).toEqual(['Nhật ký giao dịch', 'HN1 Hội nghị tổng kết', 'Tệp đính kèm'])
+    expect(workbook.getWorksheet('Tính toán toàn sổ')).toBeUndefined()
 
     const main = workbook.getWorksheet('Nhật ký giao dịch')!
-    expect(main.rowCount).toBe(3)
+    expect(String(main.autoFilter)).toMatch(/^A1:[A-Z]+3$/)
     const headers = main.getRow(1).values as unknown[]
     expect(main.getRow(3).getCell(headers.indexOf('Hội nghị')).value).toMatchObject({ hyperlink: "#'HN1 Hội nghị tổng kết'!A1" })
     expect(main.getRow(3).getCell(headers.indexOf('Nội dung')).value).toMatchObject({ hyperlink: "#'HN1 Hội nghị tổng kết'!A1" })
-    expect(main.getRow(3).getCell(headers.indexOf('Tổng tiền')).value).toBe(3_000_000)
+    expect(main.getRow(3).getCell(headers.indexOf('Tổng tiền')).value).toMatchObject({ formula: expect.any(String), result: 3_000_000 })
 
     const detail = workbook.getWorksheet('HN1 Hội nghị tổng kết')!
     expect(detail.getCell('A1').value).toBe('Hội nghị: Hội nghị tổng kết')
@@ -48,7 +49,7 @@ describe('Hội nghị trong workbook xuất nhật ký', () => {
     expect(detail.getRow(5).getCell(dh.indexOf('Tổng tiền')).value).toBe(1_000_000)
     expect(detail.getRow(6).getCell(dh.indexOf('Tổng tiền')).value).toBe(2_000_000)
     expect(detail.getRow(7).getCell(1).value).toBe('Tổng 2 giao dịch')
-    expect(detail.getRow(7).getCell(dh.indexOf('Tổng tiền')).value).toBe(3_000_000)
+    expect(detail.getRow(7).getCell(dh.indexOf('Tổng tiền')).value).toMatchObject({ formula: expect.any(String), result: 3_000_000 })
     expect(detail.getRow(11).getCell(2).value).toBe('to-trinh.pdf')
     expect(detail.getRow(11).getCell(3).value).toMatchObject({ hyperlink: 'tep-dinh-kem/hoi-nghi-h-1/01-to-trinh.pdf' })
 

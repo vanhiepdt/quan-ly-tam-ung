@@ -1,6 +1,7 @@
 import { db } from '@/lib/db/pool'
 import { CO_SO_TINH_PHI, laNguonBu, NGUON_BU, type GiaoDichTho, type ThamSoTinh } from './kieu'
 import { coTinhPhiMacDinh } from './hinh-thuc'
+import { chuanHoaTongTien } from './tong-tien'
 import { taiKhoanTu } from './tai-khoan'
 import { parseChiTietHoaDon } from '@/lib/kiem-tra/phan-bo-phu-luc'
 import type { ChiTietHoaDon } from '@/lib/kiem-tra/giao-dien'
@@ -26,7 +27,7 @@ function docChiTietHoaDon(value: unknown): ChiTietHoaDon | null {
 
 export function chuyenDongGiaoDich(g: DongGiaoDich): GiaoDichTho {
   const chiThucTe = g.chi_thuc_te === true || g.chi_thuc_te === 'true'
-  return {
+  return chuanHoaTongTien({
     chiThucTe,
     nguonBuChiThucTe: chiThucTe && laNguonBu(g.nguon_bu_chi_thuc_te) ? g.nguon_bu_chi_thuc_te : NGUON_BU.SO_DU,
     id: String(g.id), ngay: ngayIso(g.ngay), ngayDeNghi: g.ngay_de_nghi == null ? null : ngayIso(g.ngay_de_nghi), soThuTu: Number(g.so_thu_tu), taoLuc: new Date(String(g.tao_luc)).toISOString(),
@@ -77,7 +78,7 @@ export function chuyenDongGiaoDich(g: DongGiaoDich): GiaoDichTho {
       ten_chu_tk: g.tai_khoan_nhan_ten_chu_tk == null ? null : String(g.tai_khoan_nhan_ten_chu_tk),
     }),
     ghiChu: g.ghi_chu === null ? null : String(g.ghi_chu), coHoaDon: Boolean(g.co_hoa_don), coChuyenKhoan: Boolean(g.co_chuyen_khoan),
-  }
+  })
 }
 
 export async function layDuLieuTaiChinh(client: Pick<import('pg').PoolClient, 'query'> = db): Promise<{ giaoDich: GiaoDichTho[]; thamSo: ThamSoTinh }> {

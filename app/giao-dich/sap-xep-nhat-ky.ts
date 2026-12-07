@@ -12,7 +12,6 @@ export function giaTriSoSanh(r: GiaoDichTinh, id: CotId): string | number {
     case 'donVi': return r.donViTen ?? ''
     case 'nguoiDeNghi': return r.nguoiDeNghiTen ?? ''
     case 'nguoiLayHd': return r.nguoiLayHdTen ?? ''
-    case 'trangThaiHd': return r.trangThaiHd
     case 'trangThaiTtPhi': return r.trangThaiTtPhi
     case 'tep': return `${r.coHoaDon ? 1 : 0}${r.coChuyenKhoan ? 1 : 0}`
     case 'thaoTac': return ''

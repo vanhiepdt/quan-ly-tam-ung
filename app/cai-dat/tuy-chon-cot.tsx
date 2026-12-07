@@ -1,23 +1,26 @@
 'use client'
-import { useState, useActionState } from 'react'
+import { useEffect, useState, useActionState } from 'react'
 import { unstable_rethrow } from 'next/navigation'
 import { cotMacDinh, cotNhatKy, thuTuCot, type CotId, type TuyChonCot, rongMin, rongMax } from '../giao-dich/cot-nhat-ky'
 import { luuTuyChonCot } from '../giao-dich/tuy-chon-actions'
 
 const initial = { ok: false, thongBao: '' }
 
-export function TuyChonCot({ banDau, loiBanDau }: { banDau: TuyChonCot | null; loiBanDau: string | null }) {
+export function TuyChonCot({ banDau, loiBanDau, giaoDienId, onTuyChon, onDangLuu }: { banDau: TuyChonCot | null; loiBanDau: string | null; giaoDienId?: string; onTuyChon?: (value: TuyChonCot) => void; onDangLuu?: (busy: boolean) => void }) {
   const [tuyChon, setTuyChon] = useState<TuyChonCot>(banDau ?? cotMacDinh())
   const [state, action, pending] = useActionState(async (_prev: typeof initial, formData: FormData) => {
     try {
       const json = formData.get('tuy_chon')
       const parsed = json ? JSON.parse(String(json)) : null
-      return await luuTuyChonCot(parsed)
+      return await luuTuyChonCot(parsed, giaoDienId)
     } catch (error) {
       unstable_rethrow(error)
       return { ok: false, thongBao: 'Không kết nối được máy chủ. Tùy chọn chưa được lưu; vui lòng thử lại.' }
     }
   }, initial)
+
+  useEffect(() => { onTuyChon?.(tuyChon) }, [tuyChon, onTuyChon])
+  useEffect(() => { onDangLuu?.(pending) }, [pending, onDangLuu])
 
   const toggleAn = (id: CotId) => {
     const anMoi = tuyChon.an.includes(id) ? tuyChon.an.filter(c => c !== id) : [...tuyChon.an, id]

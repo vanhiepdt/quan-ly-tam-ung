@@ -1,11 +1,14 @@
 import { CO_SO_TINH_PHI, HINH_THUC, NGUON_BU, TRANG_THAI, type GiaoDichTho, type GiaoDichTinh, type ThamSoTinh } from './kieu'
 import { coTinhPhiMacDinh } from './hinh-thuc'
 import { soTienThanhToan } from './tien-thanh-toan'
+import { tinhTacDong } from './tac-dong-nhat-ky'
+import { chuanHoaTongTien } from './tong-tien'
 export type { GiaoDichTho, GiaoDichTinh } from './kieu'
 export function tinhToan(ds: readonly GiaoDichTho[], thamSo: ThamSoTinh = { tyLePhiChung: 0.15, tyLeTheoNguoi: {} }): GiaoDichTinh[] {
   const daSap = [...ds].sort((a,b) => a.ngay.localeCompare(b.ngay) || a.soThuTu-b.soThuTu || a.taoLuc.localeCompare(b.taoLuc) || a.id.localeCompare(b.id))
   let lyThuyet=0, thucTe=0, dangCam=0, duTienCqTraThang=0, duChiTiepKhachThucTe=0, tongLayQuyChiThuy=0
-  return daSap.map(gd => {
+  const ketQua: GiaoDichTinh[] = daSap.map(tho => {
+    const gd = chuanHoaTongTien(tho)
     const hopLe=gd.trangThaiHd===TRANG_THAI.HOP_LE, tienRong=soTienThanhToan(gd)
     const hoanTamUng=hopLe&&gd.hinhThuc===HINH_THUC.HOAN_TAM_UNG?tienRong:0
     const cqTraThang=hopLe&&gd.hinhThuc===HINH_THUC.CQ_TRA_THANG?tienRong:0
@@ -56,4 +59,5 @@ export function tinhToan(ds: readonly GiaoDichTho[], thamSo: ThamSoTinh = { tyLe
     const duHiepDangCam=duTienCqTraThang+dangCam
     return {...gd,duaTienCqTraThangChoChiThuy,hoanTamUng,cqTraThang,phiLayHd,duTienCqTraThang,duChiTiepKhachThucTe,layQuyChiThuy,tongLayQuyChiThuy,tongTienDuaChiThuy,duLyThuyet:lyThuyet,duThucTe:thucTe,duDangCam:dangCam,duHiepDangCam}
   })
+  return ketQua.map((row, i) => ({ ...row, tacDong: tinhTacDong(row, ketQua[i - 1]) }))
 }

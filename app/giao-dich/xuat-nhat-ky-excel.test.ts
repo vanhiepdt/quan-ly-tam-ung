@@ -1,10 +1,10 @@
 import * as XLSX from 'xlsx'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { HINH_THUC, TRANG_THAI, type GiaoDichTinh } from '@/lib/tai-chinh/kieu'
 import { catTrangNhatKy, cotNhatKy, tuyChonSchema } from './cot-nhat-ky'
 import { locDong } from './loc-nhat-ky'
 import { sapXepDong } from './sap-xep-nhat-ky'
-import { cotXuatNhatKy, DINH_DANG_NGAY_EXCEL, DINH_DANG_TIEN_VND_EXCEL, duLieuXuatNhatKy, taoWorkbookNhatKy } from './xuat-nhat-ky-excel'
+import { cotXuatNhatKy, DINH_DANG_NGAY_EXCEL, DINH_DANG_TIEN_VND_EXCEL, duLieuXuatNhatKy, taoWorkbookNhatKy, xuatNhatKyExcel } from './xuat-nhat-ky-excel'
 
 const dong = (phan: Partial<GiaoDichTinh> = {}): GiaoDichTinh => ({
   id: 'g', ngay: '2026-09-16', soThuTu: 1, taoLuc: '2026-09-16T00:00:00.000Z', noiDung: 'Nội dung',
@@ -21,16 +21,23 @@ const dong = (phan: Partial<GiaoDichTinh> = {}): GiaoDichTinh => ({
 const sheetCua = (rows: readonly GiaoDichTinh[]) => taoWorkbookNhatKy(XLSX, rows).Sheets['Nhật ký giao dịch']!
 
 describe('xuất Excel nhật ký giao dịch', () => {
-  it('ghi cả trạng thái Chi thực tế vào cột trạng thái hóa đơn như trên màn hình', () => {
-    const rows = [
-      dong({ chiThucTe: true }),
-      dong({ chiThucTe: false, hinhThuc: HINH_THUC.CQ_TRA_THANG }),
-      dong({ hinhThuc: HINH_THUC.TAM_UNG_THEM, trangThaiHd: 'Không có' }),
-    ]
-    const sheet = sheetCua(rows)
-    const col = cotXuatNhatKy.findIndex(c => c.id === 'trangThaiHd')
-    expect(rows.map((_, i) => sheet[XLSX.utils.encode_cell({ r: i + 1, c: col })]?.v))
-      .toEqual(['Hợp lệ\nChi thực tế', 'Hợp lệ\nKhông chi thực tế', 'Không có'])
+  it('sends selected layout and its current draft with the visible ordered transaction ids', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: false })
+    vi.stubGlobal('fetch', fetchMock)
+    try {
+      const layout = tuyChonSchema.parse({ an: ['tongTien'], rong: { tongTien: 210 }, thuTu: ['noiDung', 'ngay'] })
+      await expect(xuatNhatKyExcel([dong({ id: 'second' }), dong({ id: 'first' })], 'layout-id', layout)).rejects.toThrow('Không thể xuất Excel')
+      expect(fetchMock).toHaveBeenCalledWith('/api/giao-dich/xuat-excel', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ids: ['second', 'first'], giaoDienId: 'layout-id', tuyChon: layout }),
+      })
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+  it('không xuất cột Trạng thái hóa đơn', () => {
+    expect(cotXuatNhatKy.some(c => (c.id as string) === 'trangThaiHd')).toBe(false)
+    expect(duLieuXuatNhatKy([dong()])[0]).not.toContain('Trạng thái hóa đơn')
   })
 
   it('luôn xuất toàn bộ cột dữ liệu, kể cả cột đang ẩn hoặc không nằm trong thứ tự hiển thị', () => {
@@ -87,7 +94,7 @@ describe('xuất Excel nhật ký giao dịch', () => {
       sheet[XLSX.utils.encode_cell({ r: index + 1, c: cotNoiDung })]?.v,
     )
     expect(noiDungDaXuat).toEqual(daLocVaSap.map(row => row.noiDung))
-    expect(sheet['!ref']).toBe(XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: daLocVaSap.length, c: cotXuatNhatKy.length - 1 } }))
+    expect(sheet['!autofilter']!.ref).toBe(XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: daLocVaSap.length, c: cotXuatNhatKy.length - 1 } }))
   })
 
   it('đặt autofilter đúng trên dòng tiêu đề khi không có kết quả lọc', () => {

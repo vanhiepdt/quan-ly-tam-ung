@@ -1,3 +1,4 @@
+import { gopTacDongHoiNghi } from './tac-dong-nhat-ky'
 import type { DongNhatKy, GiaoDichTinh } from './kieu'
 
 export const NHIEU_HINH_THUC = 'Nhiều hình thức'
@@ -37,6 +38,7 @@ function gop(hoiNghiId: string, ds: readonly GiaoDichTinh[]): DongNhatKy {
   const motTrangThaiPhi = ds.every(r => r.trangThaiTtPhi === ds[0].trangThaiTtPhi)
   return {
     ...cuoi, ...cong, ...soDu,
+    tacDong: gopTacDongHoiNghi(ds, cuoi),
     // Mã riêng để không đụng id của giao dịch thật; mọi nơi nhận ra dòng gộp qua gopHoiNghi.
     id: `hoi-nghi:${hoiNghiId}`,
     ngay: cuoi.hoiNghiNgay ?? cuoi.ngay,

@@ -14,6 +14,7 @@ import { chuanHoaGiaTri, apDungChoHinhThuc, timTruongSua } from '@/lib/tai-chinh
 import { CO_SO_TINH_PHI, HINH_THUC, laNguonBu, NGUON_BU, type CoSoTinhPhi } from '@/lib/tai-chinh/kieu'
 import { khoaSoTaiChinh } from '@/lib/tai-chinh/xac-nhan-hoan-ung'
 import { soTienThanhToan, tienTheoHoaDon } from '@/lib/tai-chinh/tien-thanh-toan'
+import { nguonTongTienDb } from '@/lib/tai-chinh/tong-tien'
 import { ngayDeNghiMacDinh } from '@/lib/tai-chinh/ngay'
 import { giayChoHinhThuc, giayChinhChoHinhThuc } from '@/lib/tai-chinh/giay'
 import { boiCanhGiay } from '@/lib/tai-chinh/cau-hinh-giay'
@@ -521,6 +522,12 @@ export async function suaGiaoDich(_: KetQua, formData: FormData): Promise<KetQua
       if (truong.id === 'nguoi_lay_hd_id' && chuanHoa.giaTri !== null) {
         const nlh = await client.query('select 1 from nguoi_lay_hd where id=$1', [chuanHoa.giaTri])
         if (!nlh.rows.length) return { loi: 'Người lấy hóa đơn không tồn tại.' }
+      }
+      if (nguonTongTienDb(row.hinh_thuc) === truong.id) {
+        await client.query(`update giao_dich set ${truong.id}=$1, tong_tien=$1, sua_luc=now(), nguoi_sua=$2 where id=$3`,
+          [chuanHoa.giaTri ?? 0, phien.id, id.data])
+        if (TRUONG_LAM_MOI_GIAY.has(truong.id)) await lamMoiGiayDangCo(client, phien.id, id.data, phien)
+        return { thanhCong: `Đã cập nhật ${truong.ten.toLowerCase()} và đồng bộ Tổng tiền.` }
       }
       await client.query(`update giao_dich set ${truong.id}=$1, sua_luc=now(), nguoi_sua=$2 where id=$3`,
         [chuanHoa.giaTri, phien.id, id.data])

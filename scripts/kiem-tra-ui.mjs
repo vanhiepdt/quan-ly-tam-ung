@@ -89,6 +89,10 @@ window.fixtureActualRows = tinhToan(location.search.includes('fees') ? [
   dong({id:'a1', hinhThuc:'Tạm ứng thêm', tamUngTuCq:20000000, coTinhPhi:false}),
   dong({id:'a2', soThuTu:2, noiDung:'Học phí 08 học viên', tongTien:16800000, tienDuocThanhToanGoc:16800000, chiThucTe:true, coTinhPhi:false}),
 ]);
+if (location.search.includes('pages')) window.fixtureActualRows = tinhToan([
+  ...window.fixtureActualRows,
+  ...Array.from({length:10}, (_,i) => dong({id:'page-'+i, soThuTu:i+3, hinhThuc:'Giao tiền chị Thúy', giaoTienChiThuy:1000, coTinhPhi:false})),
+]);
 const ledgerPreferences = JSON.parse(sessionStorage.getItem('fixture-ledger-preferences') || 'null') ?? {...cotMacDinh(), an: location.search.includes('hidden') ? ['chungTu','tongTien'] : []};
 createRoot(document.getElementById('root')).render(screen === '/settings' ? <TuyChonCot banDau={null} loiBanDau={null}/> : screen === '/ledger' ? <BangNhatKy rows={[]} coTheSua={false} banDau={ledgerPreferences} phuTro={phuTro}/> : screen === '/ledger-actual' ? <BangNhatKy rows={window.fixtureActualRows} coTheSua={false} banDau={ledgerPreferences} phuTro={{...phuTro, vaiTro: 'chi_doc'}}/> : screen === '/ledger-readonly' ? <BangNhatKy rows={window.fixtureRows} coTheSua={false} banDau={ledgerPreferences} phuTro={{...phuTro, vaiTro: 'chi_doc'}}/> : screen === '/ledger-edit' ? <BangNhatKy rows={window.fixtureRows} coTheSua={true} banDau={ledgerPreferences} phuTro={{...phuTro, vaiTro: location.search.includes('admin') ? 'admin' : 'nhap_lieu'}}/> : screen === '/ledger-paper' ? <BangNhatKy rows={window.fixturePaperRows} coTheSua={false} banDau={ledgerPreferences} phuTro={{...phuTro, vaiTro: 'chi_doc'}}/> : screen === '/paper' ? <SoanThao id="r2" loai="thanh_toan"/> : screen === '/payment' ? <table><tbody><tr><td><ThanhToan id="fixture"/></td></tr></tbody></table> : screen === '/payment-admin' ? <table><tbody><tr><td><ThanhToan id="fixture" coTheXacNhan/></td></tr></tbody></table> : <FormGiaoDich collectors={[{id:'fixture-collector',ten:'Người lấy HĐ thử'}]} donVi={[{id:'fixture-unit-2',ten:'Đơn vị thử hai',so_lan:3,lan_cuoi:'01/01/2026'},{id:'fixture-unit',ten:'Đơn vị thử nghiệm'}]} nguoiLayHdMacDinhId="fixture-collector" trangThaiTtPhiMacDinh="Chưa thanh toán"/>);
 `
@@ -348,7 +352,7 @@ try {
  console.log('PASS normal/confirmation request failure recoverable with retained fields')
  await page.goto(origin+'/settings'); await page.getByRole('button',{name:'Đưa cột Ngày sang phải',exact:true}).click(); await queue([{throw:true},{ok:true,thongBao:'Saved fixture'}]); await page.getByRole('button',{name:'Lưu tùy chọn',exact:true}).click()
  await expect(page.getByRole('alert')).toContainText('thử lại'); await page.getByRole('button',{name:'Lưu tùy chọn',exact:true}).click(); await expect(page.getByRole('status')).toContainText('Saved fixture')
- await expect.poll(()=>page.evaluate(()=>window.preferenceCalls.at(-1).thuTu[0])).toBe('noiDung')
+ await expect.poll(()=>page.evaluate(()=>window.preferenceCalls.at(-1).thuTu[0])).toBe('hoiNghi')
  console.log('PASS settings reorder serializes and failed save retries')
  await page.goto(origin+'/ledger'); await expect(page.getByText('Chưa có giao dịch nào.')).toBeVisible()
  // Cột Thao tác luôn hiện vì nút Lịch sử chỉ đọc, kể cả với vai trò chỉ xem.
@@ -401,7 +405,7 @@ try {
   await buoc('thả chuột',()=>page.mouse.up())
  }
  const nativeDrags = []
- for(const [source,target,after] of [['ngay','trangThaiHd',true],['ngay','noiDung',false]]) {
+ for(const [source,target,after] of [['ngay','trangThaiTtPhi',true],['ngay','noiDung',false]]) {
   const count=await page.evaluate(()=>window.preferenceCalls.length)
   await queue([{ok:true,thongBao:'Saved drag fixture'}])
   await ghiNhanKeo()
@@ -429,7 +433,7 @@ try {
   source.addEventListener('dragstart',event=>{window.externalDrags.push(event.isTrusted); event.dataTransfer.setData('application/x-ledger-column','ngay'); event.dataTransfer.setData('text/plain','ngay')})
   document.body.append(source)
  })
- await pointerDrag(page.locator('#external-drag'),header('trangThaiHd'),true,false)
+ await pointerDrag(page.locator('#external-drag'),header('trangThaiTtPhi'),true,false)
  expect(await page.evaluate(()=>window.externalDrags)).toEqual([true])
  expect(await page.evaluate(()=>window.preferenceCalls)).toEqual([])
  expect(await visibleOrder()).toEqual(expectedVisible())
@@ -438,8 +442,8 @@ try {
  // Separate adversarial synthetic drop: unlike native input this forces delivery
  // even though the external dragover was not accepted as a drop target.
  const forgedTransfer=await page.evaluateHandle(()=>{const data=new DataTransfer(); data.setData('application/x-ledger-column','ngay'); data.setData('text/plain','ngay'); return data})
- await header('trangThaiHd').dispatchEvent('dragover',{dataTransfer:forgedTransfer,clientX:500})
- await header('trangThaiHd').dispatchEvent('drop',{dataTransfer:forgedTransfer,clientX:500})
+ await header('trangThaiTtPhi').dispatchEvent('dragover',{dataTransfer:forgedTransfer,clientX:500})
+ await header('trangThaiTtPhi').dispatchEvent('drop',{dataTransfer:forgedTransfer,clientX:500})
  await forgedTransfer.dispose()
  expect(await page.evaluate(()=>window.preferenceCalls)).toEqual([])
  expect(await visibleOrder()).toEqual(expectedVisible())
@@ -540,13 +544,14 @@ try {
  await expect(await hangTong('Tổng tiền')).toContainText('4.400.000')
  await page.keyboard.press('Escape')
  await expect(hopDonVi).toHaveCount(0)
- // Trạng thái hóa đơn và thanh toán phí là hai cột lọc riêng.
- await page.getByRole('button',{name:'Lọc cột Trạng thái hóa đơn',exact:true}).click()
- const hopTrangThai=page.getByRole('dialog',{name:'Lọc cột Trạng thái hóa đơn'})
+ // Trạng thái hóa đơn không còn trong nhật ký; thanh toán phí có facet riêng.
+ await expect(page.getByRole('columnheader',{name:'Trạng thái hóa đơn',exact:true})).toHaveCount(0)
+ await page.getByRole('button',{name:'Lọc cột Thanh toán phí',exact:true}).click()
+ const hopTrangThai=page.getByRole('dialog',{name:'Lọc cột Thanh toán phí'})
  await expect(hopTrangThai.getByRole('group')).toHaveCount(2)
- await hopTrangThai.getByRole('checkbox',{name:/^Hợp lệ/}).check()
- await expect(page.locator('tbody tr')).toHaveCount(2)
- await expect(await hangTong('Tổng tiền')).toContainText('3.500.000')
+ await hopTrangThai.getByRole('checkbox',{name:/^Chưa thanh toán/}).check()
+ await expect(page.locator('tbody tr')).toHaveCount(1)
+ await expect(await hangTong('Tổng tiền')).toContainText('2.000.000')
  await page.getByRole('button',{name:'Bỏ tất cả lọc',exact:true}).click()
  await expect(page.locator('tbody tr')).toHaveCount(3)
  // Lọc chéo hai cột ra rỗng thì bảng báo rõ và cho bỏ lọc ngay tại chỗ.
@@ -762,23 +767,142 @@ try {
  await expect(page.getByRole('button',{name:'Sửa',exact:true})).toHaveCount(0)
  await expect(page.getByRole('button',{name:'Lịch sử',exact:true})).toHaveCount(5)
  console.log('PASS ledger offers the paper link only for transaction types that produce a document, pointing at that row, even read-only')
- await expect(await oTheoCot('Trạng thái hóa đơn',1)).toContainText('Không chi thực tế')
- await expect(await oTheoCot('Trạng thái hóa đơn',2)).toContainText('Chi thực tế')
- for (const index of [0,3,4]) await expect(await oTheoCot('Trạng thái hóa đơn',index)).not.toContainText('chi thực tế')
+ await expect(await oTheoCot('Hình thức',1)).toContainText('Không chi thực tế')
+ await expect(await oTheoCot('Hình thức',2)).toContainText('Chi thực tế')
+ for (const index of [0,3,4]) await expect(await oTheoCot('Hình thức',index)).not.toContainText('chi thực tế')
+ await page.getByRole('button',{name:'Lọc cột Thanh toán phí',exact:true}).click()
+ await page.getByRole('dialog',{name:'Lọc cột Thanh toán phí'}).getByRole('checkbox',{name:/^Chi thực tế/}).check()
+ await expect(page.locator('tbody tr')).toHaveCount(1)
+ await expect(await oTheoCot('Hình thức',0)).toContainText('Cơ quan trả thẳng')
+ await expect(await oTheoCot('Hình thức',0)).toContainText('Chi thực tế')
+ await page.keyboard.press('Escape')
+ await page.getByRole('button',{name:'Bỏ tất cả lọc',exact:true}).click()
+ await expect(page.locator('tbody tr')).toHaveCount(5)
  await page.goto(origin+'/ledger-actual')
- await expect(await oTheoCot('Trạng thái hóa đơn',1)).toContainText('Hợp lệ')
- await expect(await oTheoCot('Trạng thái hóa đơn',1)).toContainText('Chi thực tế')
+ await expect(await oTheoCot('Hình thức',1)).toContainText('Hoàn tạm ứng')
+ await expect(await oTheoCot('Hình thức',1)).toContainText('Chi thực tế')
  for (const col of ['Dư TƯ lý thuyết','Dư TƯ thực tế','Dư TƯ đang cầm','Dư Hiệp đang cầm']) {
   await expect(await oTheoCot(col,0)).toContainText('20.000.000')
   await expect(await oTheoCot(col,1)).toContainText('3.200.000')
  }
- console.log('PASS actual tuition expense deducts 16,800,000 in rendered balances and invoice status displays actual spending for invoice transactions')
+ console.log('PASS actual tuition expense deducts 16,800,000 in rendered balances and Hình thức displays actual spending')
+ // esbuild không chạy Tailwind; chỉ tái tạo utility định vị và khung cuộn cần cho hình học.
+ const tooltipCss = '.ledger-horizontal-scroll{overflow-x:auto;max-width:100%}[role="tooltip"]{position:fixed;width:256px;white-space:pre-line;pointer-events:none}';
+ await page.addStyleTag({content:tooltipCss})
+ const tooltip = page.getByRole('tooltip')
+ const impactAnchor = async (col,row) => (await oTheoCot(col,row)).locator('[tabindex="0"][aria-label]')
+ const expenseAnchor = await impactAnchor('Dư TƯ thực tế',1)
+ await expect(await oTheoCot('Dư TƯ thực tế',1)).toHaveCSS('background-color','rgb(254, 243, 199)')
+ await expect(await impactAnchor('Tạm ứng',1)).toHaveCount(0)
+ for (const col of ['Tổng tiền','Tiền không được thanh toán','Hoàn ứng','CQ trả thẳng','Phí HĐ']) {
+  await expect(await impactAnchor(col,1)).toHaveCount(0)
+ }
+ for (const col of ['Tổng tiền','Tiền không được thanh toán']) {
+  expect(await (await oTheoCot(col,1)).evaluate(node=>node.style.backgroundColor)).toBe('')
+ }
+ await expenseAnchor.hover()
+ await expect(tooltip).toHaveCount(1)
+ await expect(tooltip).toHaveText(/Trước: 20\.000\.000\s*₫\s*Tác động: -16\.800\.000\s*₫[\s\S]*Sau: 3\.200\.000\s*₫/)
+ expect(await tooltip.evaluate(node=>node.parentElement===document.body)).toBe(true)
+ await expect(expenseAnchor).toHaveAttribute('aria-describedby',await tooltip.getAttribute('id'))
+ await page.mouse.move(1,1)
+ await expect(tooltip).toHaveCount(0)
+ // Tab thật từ cột số dư liền trước, không gọi handler React hay dispatch focus.
+ const previousAnchor = await impactAnchor('Dư TƯ lý thuyết',1)
+ await previousAnchor.focus()
+ await page.keyboard.press('Tab')
+ await expect(expenseAnchor).toBeFocused()
+ await expect(tooltip).toHaveCount(1)
+ await expect(tooltip).toContainText('16.800.000')
+ await page.keyboard.press('Escape')
+ await expect(tooltip).toHaveCount(0)
+ await expect(expenseAnchor).toBeFocused()
+ await expect(expenseAnchor).not.toHaveAttribute('aria-describedby',/.+/)
+ await page.keyboard.press('Shift+Tab')
+ await page.keyboard.press('Tab')
+ await expect(tooltip).toHaveCount(1)
+ const assertTooltipPosition = async () => {
+  await expect.poll(async()=>expenseAnchor.evaluate(node=>{
+   const tip=document.getElementById(node.getAttribute('aria-describedby'));
+   if(!tip) return false;
+   const rect=node.getBoundingClientRect(), box=tip.getBoundingClientRect();
+   const left=Math.max(8,Math.min(rect.left,innerWidth-272));
+   const height=box.height;
+   const below=rect.bottom+8;
+   const above=rect.top-height-8;
+   const top=below+height<=innerHeight-8?below:above>=8?above:Math.max(8,Math.min(below,innerHeight-height-8));
+   return Math.abs(box.left-left)<1 && Math.abs(box.top-top)<1;
+  })).toBe(true)
+ }
+ await assertTooltipPosition()
+ const leftBefore = (await expenseAnchor.boundingBox()).x
+ await page.locator('.ledger-horizontal-scroll').evaluate(node=>{node.scrollLeft-=80})
+ await expect.poll(async()=>Math.abs((await expenseAnchor.boundingBox()).x-leftBefore)).toBeGreaterThan(40)
+ await assertTooltipPosition()
+ await page.evaluate(()=>{document.body.style.minHeight='2200px';window.scrollTo(0,100)})
+ await assertTooltipPosition()
+ await page.setViewportSize({width:1500,height:900})
+ await assertTooltipPosition()
+ await page.keyboard.press('Tab')
+ await page.mouse.move(1,1)
+ await expect(tooltip).toHaveCount(1) // Tab đã mở ô số dư tiếp theo.
+ await page.keyboard.press('Escape')
+ await expect(tooltip).toHaveCount(0)
+ await page.evaluate(()=>{window.scrollTo(0,0);document.body.style.minHeight=''})
+ await page.setViewportSize({width:1800,height:900})
+ // Lọc bỏ dòng đang có tooltip phải dọn portal; dòng giữ lại không tính lại lịch sử.
+ await expenseAnchor.focus()
+ await expect(tooltip).toHaveCount(1)
+ await page.getByRole('button',{name:'Lọc cột Hình thức',exact:true}).focus()
+ await page.keyboard.press('Enter')
+ await expect(page.getByRole('dialog',{name:'Lọc cột Hình thức'})).toBeVisible()
+ const advanceFilter = page.getByRole('dialog',{name:'Lọc cột Hình thức'}).getByRole('checkbox',{name:/^Tạm ứng thêm/})
+ await advanceFilter.focus()
+ await expenseAnchor.hover()
+ await expect(tooltip).toHaveCount(1)
+ await page.keyboard.press('Space')
+ await expect(page.locator('tbody tr')).toHaveCount(1)
+ await expect(tooltip).toHaveCount(0)
+ await page.keyboard.press('Escape')
+ await page.getByRole('button',{name:'Bỏ tất cả lọc',exact:true}).click()
+ await page.getByRole('button',{name:'Dư TƯ thực tế',exact:true}).click()
+ await expect(await oTheoCot('Dư TƯ thực tế',0)).toContainText('3.200.000')
+ await (await impactAnchor('Dư TƯ thực tế',0)).focus()
+ await expect(tooltip).toHaveText(/Trước: 20\.000\.000\s*₫\s*Tác động: -16\.800\.000\s*₫[\s\S]*Sau: 3\.200\.000\s*₫/)
+ // Remount và đổi trang đều không được để lại tooltip của dòng đã tháo.
+ await page.goto(origin+'/ledger-actual?pages')
+ await page.addStyleTag({content:tooltipCss})
+ await expect(tooltip).toHaveCount(0)
+ await page.getByLabel('Số dòng mỗi trang',{exact:true}).selectOption('10')
+ await expect(page.locator('tbody tr')).toHaveCount(10)
+ await page.getByRole('button',{name:'Trang 2',exact:true}).focus()
+ await (await impactAnchor('Dư TƯ thực tế',1)).hover()
+ await expect(tooltip).toHaveCount(1)
+ await page.keyboard.press('Enter')
+ await expect(page.locator('tbody tr')).toHaveCount(2)
+ await expect(tooltip).toHaveCount(0)
+ await (await impactAnchor('Dư TƯ thực tế',0)).hover()
+ await expect(tooltip).toHaveText(/Trước: 3\.192\.000\s*₫\s*Tác động: -1\.000\s*₫[\s\S]*Sau: 3\.191\.000\s*₫/)
+ await page.mouse.move(1,1)
+ await expect(tooltip).toHaveCount(0)
+ console.log('PASS real-row impact tooltips: hover, keyboard Tab/Escape, before/action/after, body portal, horizontal/page scroll, resize, filter/sort/paging and unmount cleanup')
  await page.goto(origin+'/ledger-actual?fees')
  await expect(await oTheoCot('Dư TƯ thực tế',1)).toContainText('19.850.000')
  await expect(await oTheoCot('Dư TƯ đang cầm',1)).toContainText('20.000.000')
  await expect(await oTheoCot('Dư TƯ lý thuyết',2)).toContainText('17.766.000')
  await expect(await oTheoCot('Phí HĐ',2)).toContainText('50.000')
+ await expect(await oTheoCot('Phí HĐ',2)).toHaveCSS('background-color','rgb(220, 252, 231)')
+ await expect(await oTheoCot('Hoàn ứng',2)).toHaveCSS('background-color','rgb(254, 243, 199)')
+ await expect(await impactAnchor('Phí HĐ',2)).toHaveCount(0)
+ await expect(await impactAnchor('Hoàn ứng',2)).toHaveCount(0)
  await expect(await oTheoCot('Dư TƯ thực tế',2)).toContainText('17.800.000')
+ const mixedBalance = await oTheoCot('Dư TƯ thực tế',2)
+ await expect(mixedBalance).toHaveCSS('background-image',/linear-gradient/)
+ await (await impactAnchor('Dư TƯ thực tế',2)).hover()
+ await expect(tooltip).toContainText('(Phí hóa đơn)')
+ await expect(tooltip).toContainText('(Chi thực tế (Hoàn ứng))')
+ await page.mouse.move(1,1)
+ await expect(tooltip).toHaveCount(0)
  await expect(await oTheoCot('Dư TƯ đang cầm',2)).toContainText('18.000.000')
  await expect(await oTheoCot('Dư TƯ thực tế',3)).toContainText('16.800.000')
  await expect(await oTheoCot('Dư TƯ thực tế',4)).toContainText('16.300.000')

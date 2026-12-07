@@ -11,6 +11,8 @@ import pg from 'pg'
 import { chromium, expect } from '@playwright/test'
 import { onlyofficeFixture } from './onlyoffice-e2e.mjs'
 import { lapGiayE2E } from './lap-giay-e2e.mjs'
+import { nhatKyE2E } from './nhat-ky-e2e.mjs'
+import { giaoDienNhatKyE2E } from './giao-dien-nhat-ky-e2e.mjs'
 import { realOnlyofficeFixture } from './onlyoffice-real-e2e.mjs'
 const realOffice = process.argv.includes('--real-office')
 
@@ -336,6 +338,7 @@ try {
   await checkbox.uncheck()
   await page.getByRole('slider', { name: 'Chiều rộng cột Nội dung', exact: true }).fill('320')
   await page.getByRole('button', { name: 'Đưa cột Nội dung sang trái', exact: true }).click()
+  await page.getByRole('button', { name: 'Đưa cột Nội dung sang trái', exact: true }).click()
   await page.getByRole('button', { name: 'Lưu tùy chọn', exact: true }).click()
   await expect(page.getByRole('status')).toBeVisible()
   const prefs = (await pool.query('select tuy_chon from tuy_chon_cot_nhat_ky where nguoi_dung_id=$1', [admin])).rows[0].tuy_chon
@@ -541,6 +544,8 @@ try {
   ok('paper page downloads a nonempty valid DOCX through the browser and no longer offers HTML printing')
   await lapGiayE2E({ page, pool, origin, folder, openForm, docZip, ok, realOffice })
   await office.run({ ctx, pool, origin, folder, id: advance.id, admin, ok, readerContext })
+  await nhatKyE2E({ page, pool, origin, openForm, ok })
+  await giaoDienNhatKyE2E({ page, pool, origin, ok })
   const externalUnexpected = external.filter(url => !url.startsWith('http://me.kis.v2.scr.kaspersky-labs.com/'))
   assert.deepEqual(externalUnexpected, [])
   ok('no browser external network/payment calls attempted')

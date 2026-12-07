@@ -1,7 +1,24 @@
 import { describe, expect, it } from 'vitest'
-import { catTrangNhatKy, chuyenTuyChonCu, cotMacDinh, cotNhatKy, soDongTrangHopLe, thuTuCot, tuyChonSchema, type CotId } from './cot-nhat-ky'
+import { catTrangNhatKy, chuyenTuyChonCu, cotMacDinh, cotNhatKy, soDongTrangHopLe, resolveCotNhatKy, thuTuCot, tuyChonSchema, type CotId } from './cot-nhat-ky'
 
 describe('column preference validation', () => {
+  it('every available money column can be toggled in a legacy or named view', () => {
+    for (const column of cotNhatKy.filter(c => c.kieu === 'so')) {
+      const config = tuyChonSchema.parse({ an: [column.id], rong: {}, thuTu: ['noiDung', 'ngay'] })
+      const resolved = resolveCotNhatKy(config)
+      expect(resolved.ordered.map(c => c.id)).toContain(column.id)
+      expect(resolved.hidden.map(c => c.id)).toEqual([column.id])
+      expect(resolved.visible.map(c => c.id)).not.toContain(column.id)
+      expect(resolveCotNhatKy({ ...config, an: [] }).visible.map(c => c.id)).toContain(column.id)
+    }
+  })
+  it('không còn cột trạng thái hóa đơn và không tái sinh từ bố cục cũ', () => {
+    expect(cotNhatKy.some(c => (c.id as string) === 'trangThaiHd')).toBe(false)
+    const parsed = tuyChonSchema.parse(chuyenTuyChonCu({ an: ['trangThaiHd', 'trangThai'], rong: { trangThaiHd: 170, trangThai: 180 }, thuTu: ['ngay', 'trangThaiHd', 'trangThai'] }))
+    expect(parsed.an).toEqual(['trangThaiTtPhi'])
+    expect(parsed.rong).toEqual({ trangThaiTtPhi: 180 })
+    expect(thuTuCot(parsed)).not.toContain('trangThaiHd')
+  })
   it('accepts defaults, legacy preferences and inclusive integer width boundaries', () => {
     expect(tuyChonSchema.safeParse(cotMacDinh()).success).toBe(true)
     expect(tuyChonSchema.safeParse({ an: ['tep'], rong: { ngay: 90, noiDung: 600 } }).success).toBe(true)
@@ -18,7 +35,7 @@ describe('column preference validation', () => {
   it('inserts columns missing from a saved order next to their default neighbour', () => {
     // Tùy chọn lưu từ trước các cột Đơn vị và các số dư CQ trả thẳng.
     const thuTuCu: CotId[] = [
-      'ngay', 'noiDung', 'nguoiDeNghi', 'nguoiLayHd', 'chungTu', 'trangThaiHd', 'trangThaiTtPhi', 'hinhThuc',
+      'ngay', 'noiDung', 'nguoiDeNghi', 'nguoiLayHd', 'chungTu', 'trangThaiTtPhi', 'hinhThuc',
       'tongTien', 'tienRuouBia', 'hoanTamUng', 'cqTraThang', 'phiLayHd', 'tamUngTuCq', 'giaoTienChiThuy',
       'hoanUngTienMat', 'duLyThuyet', 'duThucTe', 'duDangCam', 'tep', 'thaoTac',
     ]
@@ -54,10 +71,10 @@ describe('column preference validation', () => {
   it('migrates the old combined status column', () => {
     const cu = { an: ['trangThai'], rong: { trangThai: 190 }, thuTu: ['ngay', 'trangThai', 'thaoTac'] }
     const parsed = tuyChonSchema.parse(chuyenTuyChonCu(cu))
-    expect(parsed.an).toEqual(['trangThaiHd', 'trangThaiTtPhi'])
-    expect(parsed.rong).toEqual({ trangThaiHd: 190, trangThaiTtPhi: 190 })
-    const giuLai = new Set(['ngay', 'trangThaiHd', 'trangThaiTtPhi', 'thaoTac'])
-    expect(thuTuCot(parsed).filter(id => giuLai.has(id))).toEqual(['ngay', 'trangThaiHd', 'trangThaiTtPhi', 'thaoTac'])
+    expect(parsed.an).toEqual(['trangThaiTtPhi'])
+    expect(parsed.rong).toEqual({ trangThaiTtPhi: 190 })
+    const giuLai = new Set(['ngay', 'trangThaiTtPhi', 'thaoTac'])
+    expect(thuTuCot(parsed).filter(id => giuLai.has(id))).toEqual(['ngay', 'trangThaiTtPhi', 'thaoTac'])
   })
   it.each([89, 601, 100.5, NaN, Infinity, '170', null])('rejects invalid width %s', width => {
     expect(tuyChonSchema.safeParse({ an: [], rong: { ngay: width } }).success).toBe(false)

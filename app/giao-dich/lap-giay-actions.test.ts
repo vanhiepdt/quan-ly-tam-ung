@@ -12,7 +12,13 @@ import { themGiaoDich } from './actions'
 const client = { query: m.query }
 const form = (lap = true, hinhThuc = 'Tạm ứng thêm') => {
   const f = new FormData()
-  for (const [key, value] of Object.entries({ ngay: '2026-09-17', noi_dung: 'Test', hinh_thuc: hinhThuc, tam_ung_tu_cq: '100000' })) f.set(key, value)
+  const sources: Record<string, string> = {
+    'Tạm ứng thêm': 'tam_ung_tu_cq',
+    'Giao tiền chị Thúy': 'giao_tien_chi_thuy',
+    'Đưa tiền CQ trả thẳng cho Chị Thúy': 'dua_tien_cq_tra_thang_cho_chi_thuy',
+    'Nộp hoàn CQ': 'hoan_ung_tien_mat',
+  }
+  for (const [key, value] of Object.entries({ ngay: '2026-09-17', noi_dung: 'Test', hinh_thuc: hinhThuc, [sources[hinhThuc] ?? 'tam_ung_tu_cq']: '100000' })) f.set(key, value)
   if (lap) f.set('lap_giay', '1')
   return f
 }

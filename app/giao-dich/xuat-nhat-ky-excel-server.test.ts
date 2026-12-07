@@ -52,6 +52,49 @@ describe('workbook xuất nhật ký phía máy chủ', () => {
     expect(attachments.getRow(3).getCell(6).value).toBe('Không tìm thấy')
   })
 
+  it('tạo công thức số dư, màu và note trước/tác động/sau không vòng', async () => {
+    const row = dong({ hinhThuc: HINH_THUC.TAM_UNG_THEM, tongTien: 100, tamUngTuCq: 100, duLyThuyet: 100,
+      tacDong: {
+        tongTien: { cot: 'tongTien', truoc: 0, tacDong: 100, sau: 100, hinhThuc: HINH_THUC.TAM_UNG_THEM, loai: 'phatSinh', luyKe: false, mau: '#DBEAFE' },
+        tamUngTuCq: { cot: 'tamUngTuCq', truoc: 0, tacDong: 100, sau: 100, hinhThuc: HINH_THUC.TAM_UNG_THEM, loai: 'phatSinh', luyKe: false, mau: '#DBEAFE' },
+        duLyThuyet: { cot: 'duLyThuyet', truoc: 0, tacDong: 100, sau: 100, hinhThuc: HINH_THUC.TAM_UNG_THEM, loai: 'tang', luyKe: true, mau: '#DBEAFE' },
+      } })
+    const buffer = await taoWorkbookNhatKyServer([row], new Map())
+    const workbook = new ExcelJS.Workbook(); await workbook.xlsx.load(buffer as any)
+    const sheet = workbook.getWorksheet('Nhật ký giao dịch')!
+    const headers = sheet.getRow(1).values as unknown[]
+    const tong = sheet.getRow(2).getCell(headers.indexOf('Tổng tiền'))
+    const du = sheet.getRow(2).getCell(headers.indexOf('Dư TƯ lý thuyết'))
+    const ref = (name: string) => "'Nhật ký giao dịch'!" + sheet.getRow(2).getCell(headers.indexOf(name)).address
+    expect(tong.value).toMatchObject({ formula: ref('Tạm ứng') })
+    expect(du.value).toMatchObject({ formula: `0+${ref('Tạm ứng')}-${ref('Hoàn ứng')}-${ref('Nộp lại')}`, result: 100 })
+    expect(workbook.getWorksheet('Tính toán toàn sổ')).toBeUndefined()
+    expect(tong.note).toBeUndefined()
+    expect(tong.fill).not.toMatchObject({ fgColor: { argb: 'FFDBEAFE' } })
+    const nguon = sheet.getRow(2).getCell(headers.indexOf('Tạm ứng'))
+    expect(nguon.note).toBeUndefined()
+    expect(nguon.fill).toMatchObject({ fgColor: { argb: 'FFDBEAFE' } })
+    expect(du.note).toContain('Trước:')
+    expect(du.note).toContain('Tác động:')
+    expect(du.note).toContain('Sau:')
+    expect(du.fill).toMatchObject({ fgColor: { argb: 'FFDBEAFE' } })
+    expect(String((du.value as { formula?: string }).formula)).not.toContain('Dư TƯ lý thuyết')
+  })
+  it('ô số dư về 0đ vẫn giữ công thức/note nhưng không tô màu', async () => {
+    const impact = { cot: 'duLyThuyet' as const, truoc: 200, tacDong: -200, sau: 0,
+      hinhThuc: HINH_THUC.NOP_HOAN_CQ, loai: 'giam' as const, luyKe: true,
+      mau: '#FFEDD5', khoan: [{ ten: 'Nộp hoàn CQ', tacDong: -200, mau: '#FFEDD5' }] }
+    const row = dong({ hinhThuc: HINH_THUC.NOP_HOAN_CQ, tongTien: 200,
+      tamUngTuCq: 0, hoanUngTienMat: 200, duLyThuyet: 0, tacDong: { duLyThuyet: impact } })
+    const workbook = new ExcelJS.Workbook()
+    await workbook.xlsx.load(await taoWorkbookNhatKyServer([row], new Map()) as any)
+    const sheet = workbook.getWorksheet('Nhật ký giao dịch')!
+    const cell = sheet.getRow(2).getCell((sheet.getRow(1).values as unknown[]).indexOf('Dư TƯ lý thuyết'))
+    expect(cell.fill).not.toMatchObject({ fgColor: { argb: 'FFFFEDD5' } })
+    expect(cell.note).toContain('(Nộp hoàn CQ)')
+    expect(cell.formula).toMatch(/^0\+/)
+    expect(cell.formula).not.toContain('Tính toán toàn sổ')
+  })
   it('đóng gói workbook và chỉ đưa tệp vật lý tồn tại vào ZIP', async () => {
     const folder = await mkdtemp(path.join(tmpdir(), 'nhat-ky-zip-'))
     try {
