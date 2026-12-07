@@ -7,7 +7,30 @@ Quy trình đang dùng: clone đúng tag từ GitHub vào `/root/deploy-src`, r�
 sang `/opt/quan-ly-tam-ung` (giữ lại `deploy/.env` và `releases/`), build image, chạy
 migration, rồi `docker compose up -d app`.
 
-## 2026-11-26 (lần 3) — Sửa xuất Excel khi có Hội nghị
+## 2026-12-07 — Giao diện Nhật ký có tên và Excel cùng sheet
+
+| | |
+|---|---|
+| Nhánh/commit | `feat/nhat-ky-giao-dien-excel` / `e373d6c22c8db75ede6de6c87271faeda65faf4b` |
+| Image mới | `quan-ly-tam-ung:latest` (`ba5ed236269fa868c8b761b07f587ed9f5ef50f6a6564ca987bff8d1358bef4c`) |
+| **Image rollback** | **`quan-ly-tam-ung:rollback-20261207T152451Z` (`b328e0381e1a6a9837c06502cdd6c7593dbbf0228156d802dd27562ccb427bf9`)** |
+| Mã nguồn rollback | `/root/rollback-src-20261207T152451Z.tar.gz` |
+| Sao lưu CSDL trước khi migration | `/root/rollback-db-20261207T152451Z.sql.gz` (gzip hợp lệ; 2.118.297 bytes sau giải nén) |
+| Migration | `030_chuan_hoa_tong_tien_noi_bo.sql`, `031_giao_dien_nhat_ky.sql` |
+
+Đã đồng bộ đúng commit, build image, chạy cả hai migration và recreate app. PostgreSQL và app đều healthy. Kiểm tra sau deploy: `/dang-nhap` trả `200`, `/giao-dich` trả `307` về `/dang-nhap` (kèm tham số quay lại), API xuất Excel chưa đăng nhập trả `401`; không có lỗi mới trong log app. Không đụng container OnlyOffice hoặc các ứng dụng khác trên VPS.
+
+### Quay về bản cũ
+
+```bash
+cd /opt/quan-ly-tam-ung
+docker tag quan-ly-tam-ung:rollback-20261207T152451Z quan-ly-tam-ung:latest
+docker compose -f deploy/docker-compose.yml up -d app
+```
+
+Migration 030/031 chỉ được ghi nhận đã chạy; không phục hồi CSDL nếu chỉ cần quay image. Nếu cần phục hồi dữ liệu, phải xác nhận riêng vì sẽ loại bỏ dữ liệu phát sinh sau thời điểm backup.
+
+
 
 | | |
 |---|---|
